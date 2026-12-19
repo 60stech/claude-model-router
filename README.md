@@ -1,64 +1,82 @@
 # Claude Model Router — 60s Tech
 
-Pacchetto gratuito per usare in Claude Code il modello giusto per ogni compito: **Haiku** per cercare e fare lavori meccanici, **Sonnet** per costruire, **Opus** solo per decidere problemi difficili.
+**English** | [Italiano](README.it.md)
 
-> Importante: una skill da sola **non cambia il modello della conversazione principale**. Questa skill insegna a Claude le regole di routing e gli fa delegare il lavoro a tre subagent già configurati con modelli diversi.
+A free Claude Code plugin to use the right model for each task: **Haiku** to search and do mechanical work, **Sonnet** to build, **Opus** only to decide hard problems.
 
-## Cosa contiene
+> Important: a skill alone **does not change the model of the main conversation**. Routing works by delegating to three subagents that declare their own `model:`.
 
-- `.claude/skills/model-router/SKILL.md` — regole originali di scelta ed escalation.
-- `.claude/agents/scout-haiku.md` — ricerca file, grep, log, triage e controlli meccanici con Haiku.
-- `.claude/agents/builder-sonnet.md` — implementazione, bug fix, refactor e test con Sonnet.
-- `.claude/agents/architect-opus.md` — architettura, debugging complesso e sicurezza con Opus.
-- `settings.example.json` — esempio per impostare Sonnet come default dei subagent senza modello proprio.
-- `LICENSE` — licenza MIT.
+## Install in one command
 
-## Prima di iniziare
-
-Ti servono:
-
-1. Claude Code già installato e funzionante.
-2. Un account Claude con accesso ai modelli che vuoi usare. Se Opus non è disponibile nel tuo piano, usa Sonnet anche per `architect-opus` oppure non installare quel subagent.
-3. Un progetto di prova, meglio se con Git, così puoi vedere e annullare le modifiche.
-4. Un backup di eventuali file `.claude/settings.json`, `.claude/agents/` e `.claude/skills/` già presenti. Non sovrascrivere alla cieca una configurazione che usi già.
-
-## Installazione consigliata: solo in un progetto
-
-Questa è la scelta più sicura per provare il pacchetto.
-
-1. Scarica e decomprimi lo ZIP.
-2. Apri la cartella del tuo progetto.
-3. Copia la cartella `.claude` del pacchetto nella radice del progetto. Se `.claude` esiste già, copia dentro solo `skills/model-router` e i tre file in `agents/`, senza cancellare gli altri file.
-4. Avvia Claude Code dalla cartella del progetto.
-5. Chiedi: `Usa la skill model-router e dimmi quale subagent useresti per cercare dove viene gestito il login. Non modificare file.`
-6. La risposta attesa è `scout-haiku`, perché è una ricerca a bassa ambiguità.
-
-Esempio macOS/Linux, da adattare ai tuoi percorsi:
+Requires Claude Code **v2.1.292 or later** for the one-command form:
 
 ```bash
-cp -R claude-model-router-60stech/.claude /percorso/del/tuo/progetto/
+claude plugin install claude-model-router --marketplace 60stech/claude-model-router
 ```
 
-Esempio Windows PowerShell:
+Older Claude Code versions: add the marketplace once, then install by plugin id:
 
-```powershell
-Copy-Item -Recurse .\claude-model-router-60stech\.claude C:\percorso\del\tuo\progetto\
+```bash
+claude plugin marketplace add 60stech/claude-model-router
+claude plugin install claude-model-router@60stech
 ```
 
-Se la cartella `.claude` esiste già, i comandi sopra possono unire o sovrascrivere file con lo stesso nome: fai prima il backup e controlla i nomi.
+Then start Claude Code and try a read-only test:
 
-## Installazione per tutti i progetti
+```text
+/claude-model-router:model-router find where login is handled. Search only, do not modify files.
+```
 
-Solo dopo averlo provato in un progetto, puoi copiare `skills/model-router` e i tre agenti nella cartella personale `.claude` della tua home:
+Expected: the work is delegated to the Haiku scout (`claude-model-router:scout-haiku`), because it is a low-ambiguity search.
 
-- macOS/Linux: `~/.claude/skills/` e `~/.claude/agents/`
-- Windows: `%USERPROFILE%\.claude\skills\` e `%USERPROFILE%\.claude\agents\`
+Update later with:
 
-Non copiare `settings.example.json` sopra un `settings.json` esistente: aprilo, confronta le chiavi e unisci solo la parte `env` che ti serve.
+```bash
+claude plugin update claude-model-router@60stech
+```
 
-## Default di sicurezza per i subagent
+## Alternative: skill only with npx skills
 
-`settings.example.json` contiene:
+If you only want the routing rules as a skill, without the three subagents:
+
+```bash
+npx skills add 60stech/claude-model-router --skill model-router -a claude-code
+```
+
+Note: the skill alone cannot switch models. Without the plugin agents, Claude can only apply the rules to subagents you already have. The plugin install above is the complete setup.
+
+## What's inside
+
+```text
+.claude-plugin/plugin.json        plugin manifest (name, version 0.2.0)
+.claude-plugin/marketplace.json   marketplace catalog listing this plugin
+skills/model-router/SKILL.md      routing and escalation rules
+agents/scout-haiku.md             Haiku, effort low, read-only (Read/Glob/Grep)
+agents/builder-sonnet.md          Sonnet, effort medium, implementation and tests
+agents/architect-opus.md          Opus, effort high, architecture/security/hard debugging
+settings.example.json             optional safety default for other subagents
+LICENSE                           MIT
+```
+
+No scripts, no hooks, no MCP servers, no network calls: Markdown instructions plus JSON manifests only.
+
+## Verify a skill/plugin before installing it
+
+A skill or plugin is not just documentation: it is instructions your agent will follow, and some packages also include scripts, hooks or broad tool permissions. Before installing this plugin — or any other — run this checklist:
+
+1. **Read every file first.** Open the manifests, `SKILL.md` and each agent file. Here everything is Markdown plus JSON: no executable scripts, no installers, no hooks, no MCP servers.
+2. **Check the declared tools.** `scout-haiku` is read-only (Read/Glob/Grep), `builder-sonnet` can edit and run tests (Edit/Write/Bash), `architect-opus` can run Bash for analysis. If a package asks for broader tools than its job needs, do not install it until you understand why. Remember Bash is powerful: approve commands one by one until you trust the behavior in your project.
+3. **Look for red flags.** Search the files for: requests for API keys, passwords or tokens; instructions to send code or data to external services; download-and-run commands; instructions to disable permissions, ignore safety rules or hide actions from you; obfuscated or encoded text you cannot read. Any of these is a reason to stop and ask, not to install.
+4. **Check the source.** Prefer a public repository you can inspect: publisher, commit history, releases, license. This plugin is published at https://github.com/60stech/claude-model-router under the MIT license; pin a release/tag when you want a fixed version instead of the latest commit.
+5. **Install in a test project first**, ideally a Git repository, and back up any existing `.claude` configuration. Never merge settings blindly.
+6. **Run a read-only test first** (above) and confirm no files change. Then try one small task and review the Git diff before accepting any change.
+7. **Keep human review.** Tool limits reduce risk but do not replace Claude Code permissions, Git and your own review. Never paste secrets or personal data into a prompt just because a cheaper model handles it.
+
+If anything in a skill/plugin cannot be explained in plain words — what it does, which tools it needs, where data goes — treat it as untrusted and do not install it.
+
+## Safety default for other subagents
+
+The three plugin agents declare their own model. For any other subagent without a `model:` line, merge this into your Claude Code settings so it does not inherit Opus from the main conversation (see `settings.example.json`):
 
 ```json
 {
@@ -68,75 +86,56 @@ Non copiare `settings.example.json` sopra un `settings.json` esistente: aprilo, 
 }
 ```
 
-Serve a evitare che un subagent senza `model:` erediti Opus dalla conversazione principale. I tre subagent di questo pacchetto dichiarano già il proprio modello, quindi il default è una rete di sicurezza per gli altri.
+Do not overwrite an existing `settings.json`: compare keys and merge only the `env` part you need.
 
-## Come usarlo
+## How to use it
 
-Puoi lasciare decidere alla skill:
+Let the skill decide:
 
 ```text
-Usa model-router: trova tutti i punti in cui leggiamo la variabile DATABASE_URL. Solo ricerca, nessuna modifica.
+Use model-router: find every place where we read the DATABASE_URL variable. Search only, no changes.
 ```
 
 ```text
-Usa model-router: correggi il test che fallisce in tests/login.test.ts e riesegui solo quel test.
+Use model-router: fix the failing test in tests/login.test.ts and re-run only that test.
 ```
 
 ```text
-Usa model-router: valuta se spostare le sessioni su Redis. Prima analisi e rischi, nessuna modifica.
+Use model-router: evaluate moving sessions to Redis. Analysis and risks first, no changes.
 ```
 
-Oppure puoi chiedere direttamente un subagent:
+Or ask for an agent directly:
 
 ```text
-Usa scout-haiku per cercare...
-Usa builder-sonnet per implementare...
-Usa architect-opus per analizzare...
+Use claude-model-router:scout-haiku to search...
+Use claude-model-router:builder-sonnet to implement...
+Use claude-model-router:architect-opus to analyze...
 ```
 
-## Regola pratica
+## Practical rule
 
-| Compito | Modello | Esempi |
+| Task | Model | Examples |
 |---|---|---|
-| Cercare, elencare, classificare | Haiku | grep, log, rinomine, formattazione, triage |
-| Costruire e correggere | Sonnet | feature standard, bug fix, refactor, test, review normale |
-| Decidere problemi difficili | Opus | architettura, sicurezza, debugging con molte ipotesi, scelte irreversibili |
+| Search, list, classify | Haiku | grep, logs, renames, formatting, triage |
+| Build and fix | Sonnet | standard features, bug fixes, refactoring, tests, normal review |
+| Decide hard problems | Opus | architecture, security, debugging with many hypotheses, irreversible choices |
 
-Parti basso e sali solo se serve: Haiku debole o bloccato → Sonnet; Sonnet bloccato o rischio alto → Opus con contesto già ristretto.
+Start low and escalate only when needed: Haiku weak or stuck → Sonnet; Sonnet stuck or high risk → Opus with the context already narrowed down.
 
-Mai Haiku per security audit o decisioni architetturali. Mai Opus per rinominare variabili o cercare un file.
+Never Haiku for a security audit or architectural decisions. Never Opus to rename variables or find a file.
 
-## Risparmio: caveat onesto
+## Savings: an honest caveat
 
-Con un mix ipotetico di 40% compiti semplici, 45% medi e 15% complessi, alcune skill di routing stimano circa il 59% di costo in meno rispetto a usare sempre il modello più forte. Non è una promessa: il risultato dipende dal tuo mix reale, dai prezzi/limiti del piano, dalla lunghezza del contesto e dal **rework**, cioè dal lavoro da rifare se un modello economico sbaglia.
+With a hypothetical mix of 40% simple tasks, 45% medium and 15% complex, some routing skills estimate about 59% lower cost than always using the strongest model. That is not a promise: the result depends on your real mix, plan prices/limits, context length and **rework** — the work you redo if a cheaper model gets it wrong.
 
-## Sicurezza e privacy
-
-- Il pacchetto contiene solo file Markdown e un esempio JSON: nessuno script, nessuna chiave, nessun invio di dati a servizi di 60s Tech.
-- Leggi sempre skill e subagent prima di installarli: sono istruzioni che il tuo agente seguirà.
-- I subagent inclusi limitano gli strumenti dichiarati, ma non sostituiscono permessi, revisione umana e Git.
-- Non inserire segreti, password o dati personali nei prompt solo perché stai usando un modello più economico.
-
-## Disinstallazione
-
-Elimina dal progetto o dalla home:
-
-- `.claude/skills/model-router/`
-- `.claude/agents/scout-haiku.md`
-- `.claude/agents/builder-sonnet.md`
-- `.claude/agents/architect-opus.md`
-
-Se avevi aggiunto `CLAUDE_CODE_SUBAGENT_MODEL` ai settings, rimuovi solo quella chiave.
-
-## Fonti e ispirazione
-
-Contenuti originali 60s Tech, basati sul comportamento documentato di Claude Code e su materiale pubblico citato nel video collegato. Verifica sempre la documentazione Anthropic aggiornata per nomi modello, limiti e prezzi del tuo piano.
-
-## Installazione da GitHub
+## Uninstall
 
 ```bash
-git clone https://github.com/60stech/claude-model-router.git
-cp -R claude-model-router/.claude /percorso/del/tuo/progetto/
+claude plugin uninstall claude-model-router@60stech
 ```
 
-Se nel progetto esiste già `.claude`, copia solo `skills/model-router` e i tre file in `agents/`, dopo backup.
+If you added `CLAUDE_CODE_SUBAGENT_MODEL` to your settings, remove only that key. If you installed the skill-only variant with `npx skills`, remove it with `npx skills remove model-router`.
+
+## Sources
+
+Original 60s Tech content, based on documented Claude Code plugin behavior (https://code.claude.com/docs/en/plugins/publish). Always check the current Anthropic documentation for model names, limits and prices on your plan.
